@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HealthCentral
 
-## Getting Started
+A personal health tracking dashboard that aggregates data from multiple sources, displays daily/weekly/monthly views of tracked attributes, and computes correlations between them to surface insights like "more steps correlates with better sleep."
 
-First, run the development server:
+Inspired by [exist.io](https://exist.io).
+
+## Quick Start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# Install dependencies
+pnpm install
+
+# Set up database with demo data
+pnpm db:generate
+pnpm db:seed
+
+# Calculate correlations
+pnpm db:correlations
+
+# Start dev server
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) — you'll see the dashboard with 90 days of demo data across 19 health attributes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Dashboard
+- **Day/Week/Month views** with date navigation
+- **Category sections** (Activity, Sleep, Health & Body, Mood) with color-coded attribute cards
+- **Sparklines** showing 30-day trends at a glance
+- **Trend indicators** comparing to previous period
+- **Manual data entry** — click any card to log a value
 
-## Learn More
+### Browse
+- Grid of all tracked attributes with latest values
+- Detail page per attribute with 90-day line chart, stats (avg/min/max), and full data table
 
-To learn more about Next.js, take a look at the following resources:
+### Correlations
+- Pearson correlation between all attribute pairs
+- Lag detection (0–3 days) for delayed effects
+- Strength classification: negligible → weak → moderate → strong → very strong
+- Interactive scatter plots for any pair
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Integrations
+- **Apple Health** — import your XML export file
+- **Withings** — OAuth2 connection for weight, heart rate, sleep, activity (requires API credentials)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Design
+- Dark/light mode toggle
+- Responsive layout (sidebar collapses on mobile)
+- Category color coding (amber, violet, red, emerald)
 
-## Deploy on Vercel
+## Tech Stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS v4, Radix UI |
+| Database | SQLite via better-sqlite3 + Drizzle ORM |
+| Charts | Recharts 3 |
+| Icons | Lucide React |
+| Theme | next-themes |
+| URL State | nuqs |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project Structure
+
+```
+app/
+  dashboard/       → Main dashboard with sparklines and date nav
+  browse/          → Attribute listing and [slug] detail pages
+  correlations/    → Correlation rankings with scatter plots
+  settings/        → Settings hub and integrations page
+
+components/
+  ui/              → Button, Card, Input, Badge, Skeleton, Dialog, Tabs
+  charts/          → Sparkline, DataLineChart, ScatterPlot
+  layout/          → Sidebar, ThemeProvider, ThemeToggle
+
+lib/
+  db/              → Schema, connection, queries, seed scripts
+  plugins/         → Plugin system + Apple Health + Withings
+  correlation/     → Pearson correlation engine
+  attributes/      → Default attribute/category definitions
+```
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `pnpm dev` | Start development server |
+| `pnpm build` | Production build |
+| `pnpm db:generate` | Generate Drizzle migrations |
+| `pnpm db:seed` | Seed categories, attributes, and 90 days of demo data |
+| `pnpm db:correlations` | Calculate correlations from existing data |
+
+## Withings Setup (Optional)
+
+To connect Withings, set these environment variables:
+
+```env
+WITHINGS_CLIENT_ID=your_client_id
+WITHINGS_CLIENT_SECRET=your_client_secret
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+Register an app at [developer.withings.com](https://developer.withings.com) to get credentials.
+
+## Apple Health Import
+
+1. On your iPhone: Health app → Profile → Export All Health Data
+2. Extract the `export.xml` file from the zip
+3. Go to Settings → Integrations → Apple Health → Import XML File
+4. Upload the XML — records are aggregated to daily values and imported
+
+## Database
+
+SQLite file stored at `healthcentral.db` in the project root. To reset:
+
+```bash
+rm healthcentral.db
+pnpm db:seed
+pnpm db:correlations
+```
